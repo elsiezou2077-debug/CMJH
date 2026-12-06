@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>植物實驗室：7 天向光性觀察</title>
+<style>
+:root{--bg:#f1f5ee;--fg:#1d2a1a;--card:#fff;--bd:#c9d8be;--ac:#2f9e44;--soft:#e4f0da;--bad:#c0392b;--l0:#ebedf0;--l1:#9be9a8;--l2:#40c463;--l3:#30a14e;--l4:#216e39;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1117;--fg:#e6edf3;--card:#161b22;--bd:#30363d;--ac:#3fb950;--soft:#1c2a1f;--bad:#ff7b72;--l0:#161b22;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1117;--fg:#e6edf3;--card:#161b22;--bd:#30363d;--ac:#3fb950;--soft:#1c2a1f;--bad:#ff7b72;--l0:#161b22;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+#w{max-width:760px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:0 0 8px}h2{font-size:17px;margin:4px 0 8px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px;margin-bottom:12px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.g3>div{text-align:center;font-size:14px}
+canvas{width:100%;height:auto;border:2px solid var(--bd);border-radius:10px;display:block}
+select,button{font:inherit;color:var(--fg)}
+select{background:var(--card);border:2px solid var(--bd);border-radius:6px;padding:4px;max-width:100%;margin:3px 0}
+.btn{background:var(--ac);color:#fff;border:0;border-radius:6px;padding:8px 16px;cursor:pointer;font-weight:700;margin:2px}
+.btn.alt{background:var(--card);color:var(--fg);border:2px solid var(--bd)}
+input[type=range]{width:100%}
+.msg{margin-top:8px;padding:8px 12px;border-radius:8px;background:var(--soft)}
+.msg.bad{background:transparent;border:1px solid var(--bad);color:var(--bad)}
+.grid{display:flex;gap:3px;flex-wrap:wrap;margin:2px 0 8px}
+.grid i{width:18px;height:18px;border-radius:3px;background:var(--l0);border:1px solid var(--bd);cursor:pointer}
+.grid i.l1{background:var(--l1)}.grid i.l2{background:var(--l2)}.grid i.l3{background:var(--l3)}.grid i.l4{background:var(--l4)}
+.grid i.cur{outline:2px solid var(--fg)}
+.grid i.y1{background:#f6efb8}.grid i.y2{background:#ecdf80}.grid i.y3{background:#ddc840}.grid i.y4{background:#b8a21c}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{border:1px solid var(--bd);padding:4px;text-align:center}
+.opt{display:block;width:100%;text-align:left;border:2px solid var(--bd);background:var(--card);border-radius:8px;padding:8px 12px;margin:6px 0;cursor:pointer}
+.opt.ok{border-color:var(--ac);background:var(--soft)}.opt.no{border-color:var(--bad)}
+</style>
+</head>
+<body>
+<div id="w">
+<h1>🌱 植物實驗室：7 天向光性觀察</h1>
+<div id="app"></div>
+</div>
+<script>
+const $=s=>document.querySelector(s),app=$('#app');
+const LID=[['up','開口朝上','☀ 光從上方進入'],['dark','開口朝下','🌑 開口朝下，沒有光進入'],['side','開口朝側面','☀ 光從右側進入']];
+const PRED=['直立長高','明顯彎向開口','淡黃色、細矮（黃化）'];
+const ANS={up:0,side:1,dark:2};
+let lids=[0,1,2],preds=[],day=0,timer=null,score=0,finished=false;
+
+function dims(type,d){d=d*2;
+ const h=Math.min(4+d*(type=='dark'?2.4:3.5),50);
+ const off=type=='side'?Math.min(d,9)*2.2:type=='down'?Math.sin(d/2)*2+Math.min(d,10)*0.5:0;
+ return {h,off};
+}
+function drawS(cv,type,d){
+ const g=cv.getContext('2d'),dk=type=='dark',{h,off}=dims(type,d),H=h*3.4,O=off*3.4,bx=120,by=228;
+ g.clearRect(0,0,240,270);g.fillStyle='#dff0fb';g.fillRect(0,0,240,270);
+ g.fillStyle=dk?'#23232b':'#f7fbff';g.fillRect(15,12,210,216);
+ if(type=='up'){g.fillStyle='rgba(255,226,77,.28)';g.beginPath();g.moveTo(75,14);g.lineTo(165,14);g.lineTo(195,226);g.lineTo(45,226);g.fill()}
+ if(type=='side'){g.fillStyle='rgba(255,226,77,.28)';g.beginPath();g.moveTo(222,70);g.lineTo(222,180);g.lineTo(18,226);g.lineTo(18,14);g.fill()}
+ g.strokeStyle='#6b6b78';g.lineWidth=8;g.strokeRect(15,12,210,216);
+ g.fillStyle='#ffd23a';
+ if(type=='up')g.fillRect(75,6,90,12);
+ if(type=='side')g.fillRect(219,70,12,110);
+ g.fillStyle='#8a4e2a';g.fillRect(78,226,84,10);
+ g.fillStyle='#a8643a';g.beginPath();g.moveTo(84,236);g.lineTo(156,236);g.lineTo(146,266);g.lineTo(94,266);g.fill();
+ const col=dk?'#e6dc8a':'#3aa655',lf=dk?'#f1ecb0':'#5fd06e';
+ if(d==0){g.fillStyle='#8bd17c';g.beginPath();g.ellipse(bx,by-2,7,5,0,0,6.3);g.fill();return}
+ const cx=bx,cy=by-H*0.6,tx=bx+O,ty=by-H;
+ g.strokeStyle=col;g.lineWidth=dk?4:7;g.lineCap='round';
+ g.beginPath();g.moveTo(bx,by);g.quadraticCurveTo(cx,cy,tx,ty);g.stroke();
+ const L=(x,y,a)=>{g.fillStyle=lf;g.beginPath();g.ellipse(x,y,dk?9:16,dk?5:8,a,0,6.3);g.fill()};
+ L(tx-14,ty+4,-0.4);L(tx+14,ty+2,0.4);
+ if(d>5){const t=.5,x=(1-t)*(1-t)*bx+2*(1-t)*t*cx+t*t*tx,y=(1-t)*(1-t)*by+2*(1-t)*t*cy+t*t*ty;L(x-16,y,-0.5);L(x+16,y-6,0.5)}
+}
+function draw(cv,type,d){return drawS2(cv,type,d)}
+function drawS2(cv,type,d){
+ const g=cv.getContext('2d'),dk=type=='dark',{h,off}=dims(type,d),H=h*3.4,O=off*3.4,bx=120,by=200,t=performance.now()/1000;
+ const sk=g.createLinearGradient(0,0,0,300);sk.addColorStop(0,'#8fd0f0');sk.addColorStop(1,'#e9f6fd');
+ g.fillStyle=sk;g.fillRect(0,0,280,330);
+ g.fillStyle='#fff';g.globalAlpha=.85;
+ [[40,40,16],[62,34,12],[210,50,14],[232,44,10]].forEach(([x,y,r],i)=>{g.beginPath();g.arc(x+Math.sin(t*.3+i)*4,y,r,0,6.3);g.fill()});
+ g.globalAlpha=1;
+ g.fillStyle='#b9824f';g.fillRect(0,288,280,42);g.fillStyle='#a06f40';
+ for(let x=0;x<280;x+=56)g.fillRect(x,288,3,42);
+ g.fillRect(0,306,280,2);
+ const sun=(x,y,r)=>{g.save();g.translate(x,y);g.rotate(t*.6);g.strokeStyle='#ffb800';g.lineWidth=3;g.lineCap='round';for(let i=0;i<10;i++){g.rotate(Math.PI/5);g.beginPath();g.moveTo(r+4,0);g.lineTo(r+8+3*Math.sin(t*3+i),0);g.stroke()}g.restore();g.fillStyle='#ffd23a';g.beginPath();g.arc(x,y,r,0,6.3);g.fill()};
+ if(type=='up')sun(140,30,13);
+ if(type=='side')sun(258,185,10);
+ g.save();g.translate(20,60);
+ g.fillStyle=dk?'#23232b':'#fbfdff';g.fillRect(15,12,210,216);
+ g.fillStyle='rgba(255,226,77,'+(.22+.08*Math.sin(t*2))+')';
+ if(type=='up'){g.beginPath();g.moveTo(75,14);g.lineTo(165,14);g.lineTo(200,226);g.lineTo(40,226);g.fill()}
+ if(type=='side'){g.beginPath();g.moveTo(222,70);g.lineTo(222,180);g.lineTo(18,226);g.lineTo(18,14);g.fill()}
+ g.fillStyle='rgba(255,255,255,.9)';
+ if(type=='up')for(let i=0;i<7;i++){const p=(t*.2+i/7)%1;g.beginPath();g.arc(85+i*12+Math.sin(t+i)*4,16+p*200,2,0,6.3);g.fill()}
+ if(type=='side')for(let i=0;i<7;i++){const p=(t*.2+i/7)%1;g.beginPath();g.arc(220-p*200,80+i*14+Math.sin(t+i)*3,2,0,6.3);g.fill()}
+ g.strokeStyle='#6b6b78';g.lineWidth=8;g.strokeRect(15,12,210,216);
+ g.fillStyle='#ffd23a';
+ if(type=='up')g.fillRect(75,8,90,8);
+ if(type=='side')g.fillRect(221,70,8,110);
+ if(dk){g.fillStyle='#4a4a56';g.fillRect(9,2,222,14);g.fillRect(105,-8,30,10)}
+ 
+ 
+ 
+ 
+ const col=dk?'#e6dc8a':'#3aa655',lf=dk?'#f1ecb0':'#5fd06e';
+ drawDish(g,type,d,H,O,dk);g.restore();return;
+ const cx=bx,cy=by-H*0.6,tx=bx+O,ty=by-H;
+ g.strokeStyle=col;g.lineWidth=dk?4:7;g.lineCap='round';
+ g.beginPath();g.moveTo(bx,by);g.quadraticCurveTo(cx,cy,tx,ty);g.stroke();
+ const L=(x,y,a)=>{g.fillStyle=lf;g.beginPath();g.ellipse(x,y,dk?10:16,dk?5:8,a,0,6.3);g.fill()};
+ L(tx-14,ty+4,-0.4);L(tx+14,ty+2,0.4);
+ if(d>3){const u=.5,x=(1-u)*(1-u)*bx+2*(1-u)*u*cx+u*u*tx,y=(1-u)*(1-u)*by+2*(1-u)*u*cy+u*u*ty;L(x-16,y,-0.5);L(x+16,y-6,0.5)}
+ g.restore();
+}
+function drawDish(g,type,d,H,O,dk){
+ const y0=204,n=20;
+ g.fillStyle='rgba(205,228,242,.6)';g.strokeStyle='#8fb0c4';g.lineWidth=3;
+ g.beginPath();g.rect(46,y0+2,148,24);g.fill();g.stroke();
+ g.fillStyle='#f4f1ea';g.fillRect(50,y0-2,140,20);
+ g.fillStyle='#e0dacb';for(let i=0;i<40;i++){g.beginPath();g.arc(52+(i*29)%136,y0+(i*11)%16,1.6,0,6.3);g.fill()}
+ g.fillStyle='rgba(120,180,220,.35)';g.fillRect(50,y0+12,140,6);
+ for(let i=0;i<n;i++){
+  const v=.8+.4*((i*37)%10)/10,x0=58+i*6.5;
+  if(d==0){g.fillStyle='#c9a36b';g.beginPath();g.ellipse(x0,y0+1,3,2,0,0,6.3);g.fill();continue}
+  const Hs=H*.55*v,Os=O*.55*v,tx=x0+Os,ty=y0-Hs;
+  g.strokeStyle=dk?'#e6dc8a':'#3aa655';g.lineWidth=dk?1.3:2.2;g.lineCap='round';
+  g.beginPath();g.moveTo(x0,y0);g.quadraticCurveTo(x0,y0-Hs*.6,tx,ty);g.stroke();
+  g.fillStyle=dk?'#f1ecb0':'#5fd06e';
+  g.beginPath();g.ellipse(tx-3,ty+1,dk?3.5:5,dk?1.8:2.6,-.4,0,6.3);g.fill();
+  g.beginPath();g.ellipse(tx+3,ty,dk?3.5:5,dk?1.8:2.6,.4,0,6.3);g.fill();
+ }
+}
+function loop(){if(lids.length)lids.forEach((l,i)=>{const c=document.getElementById('c'+i);if(c)drawS2(c,LID[l][0],day)});requestAnimationFrame(loop)}
+function drawOld(cv,type,d){
+ const g=cv.getContext('2d');
+ g.fillStyle='#bfe3f5';g.fillRect(0,0,64,72);
+ g.fillStyle='#6b6b78';
+ g.fillRect(4,3,2,58);g.fillRect(58,3,2,58);g.fillRect(4,3,56,2);g.fillRect(4,59,56,2);
+ if(type=='dark'){g.fillStyle='#23232b';g.fillRect(6,5,52,54)}
+ g.fillStyle='#ffe34d';
+ if(type=='up')g.fillRect(20,3,24,2);
+ if(type=='side')g.fillRect(58,20,2,26);
+ if(type=='down')g.fillRect(12,59,40,2);
+ g.fillStyle='#ffd23a';
+ if(type=='up')for(let y=8;y<34;y+=5)for(const x of[24,32,40])g.fillRect(x,y,1,2);
+ if(type=='side')for(let x=56;x>40;x-=4)for(const y of[26,33,40])g.fillRect(x,y,2,1);
+ if(type=='down')for(let y=56;y>46;y-=3)for(const x of[16,28,48])g.fillRect(x,y,1,2);
+ g.fillStyle='#a8643a';g.fillRect(24,62,16,10);
+ g.fillStyle='#8a4e2a';g.fillRect(24,62,16,2);
+ const {h,off}=dims(type,d);
+ g.fillStyle=type=='dark'?'#e6dc8a':'#2f9e44';
+ let tx=32,ty=61;
+ for(let i=0;i<=h;i++){const t=i/h;tx=Math.round(32+off*t*t);ty=61-i;g.fillRect(tx,ty,type=='down'||type=='dark'?1:2,1)}
+ g.fillStyle=type=='dark'?'#f1ecb0':'#5fd06e';
+ if(d>0){g.fillRect(tx-4,ty+1,4,2);g.fillRect(tx+2,ty,4,2);if(d>5){g.fillRect(tx-3,ty+8,3,2);g.fillRect(tx+2,ty+12,3,2)}}
+ else{g.fillStyle='#8bd17c';g.fillRect(31,59,2,2)}
+}
+function info(type,d){
+ const {h,off}=dims(type,d);
+ return {cm:(h/10).toFixed(1),ang:Math.round(Math.atan2(off,h)*180/Math.PI)};
+}
+
+function setup(){
+ clearInterval(timer);day=0;finished=false;score=0;
+ const lo=LID.map(x=>`<option>${x[1]}</option>`).join('');
+ const po=PRED.map(x=>`<option>${x}</option>`).join('');
+ app.innerHTML=`<div class="card"><h2>步驟 1：設置紙盒開口</h2>
+ <p>取 3 個不透光紙盒，各放入一皿 20 顆發芽的苜蓿種子（濕棉花），並放在可均勻照光的環境。為三組選擇不同的開口方向，再按按鈕觀察 7 天內幼苗的變化。</p>
+ <div class="g3">${[0,1,2].map(i=>`<div><b>第 ${i+1} 組</b><br>開口：<select id="l${i}">${lo}</select></div>`).join('')}</div>
+ <div id="m"></div><button class="btn" id="go">開始 7 天觀察</button></div>`;
+ [0,1,2].forEach(i=>$('#l'+i).selectedIndex=i);
+ $('#go').onclick=()=>{
+  lids=[0,1,2].map(i=>$('#l'+i).selectedIndex);
+  if(new Set(lids).size<3)return $('#m').innerHTML='<div class="msg bad">三組要用三種不同的開口方向，才能比較。</div>';
+  main();
+ };
+}
+
+function main(){
+ app.innerHTML=`<div class="card"><h2>步驟 2：每天觀察</h2>
+ <div class="g3">${lids.map((l,i)=>`<div><canvas id="c${i}" width="280" height="330"></canvas><b>第 ${i+1} 組：${LID[l][1]}</b><br>${LID[l][2]}</div>`).join('')}</div>
+ <p>第 <b id="dn">0</b> / 7 天　<span id="inf"></span></p>
+ <input type="range" id="sl" min="0" max="7" value="0" aria-label="天數">
+ <div><button class="btn alt" id="pv">◀ 前一天</button><button class="btn" id="nx">🔍 觀察下一天</button><button class="btn alt" id="au">▶▶ 自動播放</button><button class="btn alt" id="end">⏩ 直接看第 7 天</button></div>
+ <h2 style="margin-top:12px">生長紀錄（顏色越深＝越高，點方格可跳到該天）</h2>
+ ${lids.map((l,i)=>`<div>第 ${i+1} 組：${LID[l][1]}</div><div class="grid" id="gr${i}"></div>`).join('')}
+ <div id="rec"></div><div id="res"></div></div>`;
+ lids.forEach((l,i)=>{
+  $('#gr'+i).innerHTML=Array.from({length:7},(_,k)=>`<i data-d="${k+1}" title="第${k+1}天"></i>`).join('');
+  $('#gr'+i).onclick=e=>{if(e.target.dataset.d)go(+e.target.dataset.d)};
+ });
+ $('#sl').oninput=e=>go(+e.target.value);
+ $('#pv').onclick=()=>go(day-1);$('#nx').onclick=()=>go(day+1);$('#end').onclick=()=>go(7);
+ $('#au').onclick=()=>{
+  clearInterval(timer);if(day>=7)go(0);
+  timer=setInterval(()=>{if(day>=7)return clearInterval(timer);go(day+1)},700);
+ };
+ go(0);
+}
+function go(d){
+ day=Math.max(0,Math.min(7,d));
+ $('#dn').textContent=day;$('#sl').value=day;
+ const t=LID.map(x=>x[0]);
+ lids.forEach((l,i)=>{
+  draw($('#c'+i),LID[l][0],day);
+  [...$('#gr'+i).children].forEach((c,k)=>{
+   const dd=k+1,{h}=dims(LID[l][0],dd);
+   c.className=(dd<=day?(LID[l][0]=='dark'?'y':'l')+Math.min(4,1+Math.floor(h/13)):'')+(dd==day?' cur':'');
+  });
+ });
+ $('#inf').innerHTML=lids.map((l,i)=>{const o=info(LID[l][0],day);return `第${i+1}組 ${o.cm}cm、偏${o.ang}°`}).join('；');
+ rec();if(day==7&&!finished){finished=true;clearInterval(timer);result()}
+}
+function rec(){
+ const ds=[1,3,5,7];
+ let h='<h2 style="margin-top:12px">觀察記錄表</h2><table><tr><th>組別</th>'+ds.map(x=>`<th>第${x}天（公分）</th>`).join('')+'<th>生長方向</th><th>幼苗顏色</th></tr>';
+ lids.forEach((l,i)=>{const ty=LID[l][0];h+=`<tr><td>第${i+1}組<br>${LID[l][1]}</td>`+ds.map(x=>`<td>${day>=x?info(ty,x).cm:'—'}</td>`).join('')+`<td>${day>=7?(ty=='side'?'向側（歪斜）':'向上'):'—'}</td><td>${day>=7?(ty=='dark'?'黃色':'綠色'):'—'}</td></tr>`});
+ $('#rec').innerHTML=h+'</table>';
+}
+function result(){
+ const rows=lids.map((l,i)=>`第${i+1}組（${LID[l][1]}）：${PRED[ANS[LID[l][0]]]}`).join('<br>');
+ $('#res').innerHTML=`<div class="msg"><b>7 天觀察完成！</b><br>${rows}<br>
+ • 開口朝上：光從上方來，幼苗向上生長。<br>• 開口朝側面：光從單側來，幼苗朝光源（開口）方向歪斜，這是向光性。<br>• 開口朝下：沒有光進入，合成不出足夠葉綠素，幼苗呈淡黃色、較細矮，這是黃化現象。</div>
+ <p><button class="btn" id="qz">挑戰 3 題小測驗</button></p>`;
+ $('#qz').onclick=()=>quiz(0);
+}
+const Q=[
+ ['哪一組的莖彎向光源最明顯？',['開口朝上','開口朝下','開口朝側面'],2,'光只從單側來，背光側生長素較多、長得較快，莖就彎向光源。'],
+ ['這個實驗三組只改變什麼條件，才能公平比較？',['植物種類','光進入的方向','澆水量'],1,'操縱變因是光的方向，其他條件（容器規格、棉花含水量、環境溫度）都要保持相同。'],
+ ['有光源時，苜蓿幼苗會朝哪個方向生長？',['朝向光源','背離光源','不受光影響'],0,'幼苗會朝向光源方向生長，這和植物的向光性有關。']
+];
+function quiz(i){
+ if(i>=Q.length){
+  $('#res').innerHTML=`<div class="msg"><b>小測驗得分：${score} / 30</b>　${score>=30?'🏆 追光小博士':score>=20?'🌻 優秀實驗員':'🌱 繼續努力'}</div><p>想一想：向光性對植物有什麼好處？（提示：光合作用）</p><button class="btn" onclick="setup()">重新做一次實驗</button>`;return;
+ }
+ const [t,o,a,e]=Q[i];
+ $('#res').innerHTML=`<h2>${i+1}. ${t}</h2>${o.map((x,k)=>`<button class="opt" data-k="${k}">${x}</button>`).join('')}<div id="qm"></div>`;
+ let got=false;
+ document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+  if(got)return;
+  if(+b.dataset.k==a){got=true;b.classList.add('ok');score+=10;$('#qm').innerHTML=`<div class="msg">✅ ${e}</div><p><button class="btn" id="n2">繼續</button></p>`;$('#n2').onclick=()=>quiz(i+1)}
+  else{b.classList.add('no');$('#qm').innerHTML='<div class="msg bad">再想想，換一個選項。</div>'}
+ });
+}
+setup();loop();
+</script>
+</body>
+</html>
